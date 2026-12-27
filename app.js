@@ -1495,7 +1495,7 @@ function arrayBufferToBase64(buffer) {
 async function analyzeUploadedFormWithGemini() {
   if (!lastInspection || (!lastInspection.fields?.length && lastInspection.status !== "flat")) return;
   const capabilities = await getAiCapabilities();
-  if (!capabilities.aiConfigured) {
+  if (!(capabilities.pdfAnalysisConfigured ?? capabilities.aiConfigured)) {
     lastInspection.analysisNote = t("aiFallbackNotice");
     renderInspectionResult();
     if (lastInspection.fields?.length) startUploadedForm();
