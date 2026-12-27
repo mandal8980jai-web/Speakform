@@ -2,7 +2,6 @@
   "name": "speakform",
   "version": "1.0.0",
   "description": "An independent citizen-focused form assistant, built from scratch. The BoloForm repository is a product-category reference only; this folder contains no BoloForm source or assets.",
-  "main": "app.js",
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js"
   },
