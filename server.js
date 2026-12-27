@@ -21,7 +21,7 @@ function loadLocalEnv() {
 loadLocalEnv();
 
 const PORT = Number(process.env.SPEAKFORM_PORT) || 8000;
-const AI_PROVIDER = (process.env.SPEAKFORM_AI_PROVIDER || "openai-compatible").trim().toLowerCase();
+const AI_PROVIDER = (process.env.SPEAKFORM_AI_PROVIDER || "gemini").trim().toLowerCase();
 const OPENAI_COMPAT_API_KEY = (process.env.SPEAKFORM_API_KEY || "").trim();
 const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || (AI_PROVIDER === "gemini" ? OPENAI_COMPAT_API_KEY : "")).trim();
 const XAI_API_KEY = (process.env.XAI_API_KEY || "").trim();
