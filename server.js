@@ -25,8 +25,8 @@ const AI_PROVIDER = (process.env.SPEAKFORM_AI_PROVIDER || "openai-compatible").t
 const OPENAI_COMPAT_API_KEY = (process.env.SPEAKFORM_API_KEY || "").trim();
 const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || (AI_PROVIDER === "gemini" ? OPENAI_COMPAT_API_KEY : "")).trim();
 const XAI_API_KEY = (process.env.XAI_API_KEY || "").trim();
-const PDF_PROVIDER = (process.env.SPEAKFORM_PDF_PROVIDER || "").trim().toLowerCase();
-const PDF_MODEL = (process.env.SPEAKFORM_PDF_MODEL || "grok-4.7").trim();
+const PDF_PROVIDER = (process.env.SPEAKFORM_PDF_PROVIDER || "gemini").trim().toLowerCase();
+const PDF_MODEL = (process.env.SPEAKFORM_PDF_MODEL || (PDF_PROVIDER === "grok" ? "grok-4.7" : "gemini-2.5-flash")).trim();
 const API_KEY = AI_PROVIDER === "gemini" ? GEMINI_API_KEY : OPENAI_COMPAT_API_KEY;
 const AI_BASE_URL = (process.env.SPEAKFORM_AI_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, "");
 const AI_MODEL = (process.env.SPEAKFORM_AI_MODEL || (AI_PROVIDER === "gemini" ? "gemini-2.5-flash" : "gpt-4o-mini")).trim();
@@ -228,7 +228,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && url.pathname === "/api/capabilities") {
       sendJson(res, 200, {
         aiConfigured: hasConfiguredProvider(),
-        pdfAnalysisConfigured: PDF_PROVIDER === "grok" ? Boolean(XAI_API_KEY) : hasConfiguredProvider(),
+        pdfAnalysisConfigured: PDF_PROVIDER === "grok" ? Boolean(XAI_API_KEY) : (PDF_PROVIDER === "gemini" ? Boolean(GEMINI_API_KEY) : hasConfiguredProvider()),
         ttsConfigured: isGeminiProvider() && Boolean(GEMINI_API_KEY),
         speechInputConfigured: hasConfiguredProvider(),
         whisperConfigured: hasConfiguredProvider() && !isGeminiProvider(),
@@ -448,12 +448,17 @@ const server = http.createServer(async (req, res) => {
         let content;
         if (payload.pdfBase64) {
           const useGrok = PDF_PROVIDER === "grok";
-          if (!useGrok && !isGeminiProvider()) {
+          const useGemini = PDF_PROVIDER === "gemini";
+          if (!useGrok && !useGemini) {
             sendJson(res, 415, { error: "pdf_analysis_provider_unsupported", message: "Direct PDF analysis requires Gemini or Grok PDF scanning to be configured." });
             return;
           }
           if (useGrok && !XAI_API_KEY) {
             sendJson(res, 503, { error: "provider_not_configured", message: "Grok PDF scanning is not configured." });
+            return;
+          }
+          if (useGemini && !GEMINI_API_KEY) {
+            sendJson(res, 503, { error: "provider_not_configured", message: "Gemini PDF scanning is not configured." });
             return;
           }
           const pdfBase64 = String(payload.pdfBase64);
@@ -500,7 +505,7 @@ const server = http.createServer(async (req, res) => {
               const result = await resp.json();
               content = (result.output || []).flatMap((item) => item.content || []).filter((part) => part.type === "output_text").map((part) => part.text || "").join("").trim();
             } else {
-              const model = encodeURIComponent(AI_MODEL);
+              const model = encodeURIComponent(PDF_MODEL);
               const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
